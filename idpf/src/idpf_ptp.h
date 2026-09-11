@@ -120,8 +120,8 @@ struct idpf_ptp_tx_tstamp_status {
 };
 
 /**
- * struct idpf_ptp_tx_tstamp - Parametrs for Tx timestamping
- * @list_member: the list member strutcure
+ * struct idpf_ptp_tx_tstamp - Parameters for Tx timestamping
+ * @list_member: the list member structure
  * @tx_latch_reg_offset_l: Tx tstamp latch low register offset
  * @tx_latch_reg_offset_h: Tx tstamp latch high register offset
  * @skb: the pointer to the SKB for this timestamp request
@@ -299,6 +299,10 @@ int idpf_tx_tstamp(struct idpf_queue *tx_q, struct sk_buff *skb,
 		   struct idpf_tx_offload_params *off);
 void idpf_tx_set_tstamp_desc(union idpf_flex_tx_ctx_desc *ctx_desc, u32 idx);
 void idpf_ptp_set_rx_tstamp(struct idpf_vport *vport, int rx_filter);
+#ifdef HAVE_NDO_HWTSTAMP
+int idpf_ptp_set_timestamp_mode(struct idpf_vport *vport,
+				struct kernel_hwtstamp_config *config);
+#endif /* HAVE_NDO_HWTSTAMP */
 
 /**
  * idpf_ptp_tstamp_extend_32b_to_64b - Convert a sub-32b nanoseconds timestamp
@@ -441,5 +445,15 @@ idpf_tx_set_tstamp_desc(union idpf_flex_tx_ctx_desc *ctx_desc, u32 idx) { }
 
 static inline void
 idpf_ptp_set_rx_tstamp(struct idpf_vport *vport, int rx_filter) {}
+
+#ifdef HAVE_NDO_HWTSTAMP
+static inline int
+idpf_ptp_set_timestamp_mode(struct idpf_vport *vport,
+			    struct kernel_hwtstamp_config *config)
+{
+	return -EOPNOTSUPP;
+}
+#endif /* HAVE_NDO_HWTSTAMP */
+
 #endif /* IS_ENABLED(CONFIG_PTP_1588_CLOCK) */
 #endif /* _IDPF_PTP_H */

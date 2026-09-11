@@ -3525,6 +3525,60 @@ void idpf_free_dma_mem(struct idpf_hw *hw, struct idpf_dma_mem *mem)
 	mem->pa = 0;
 }
 
+#if defined(HAVE_NDO_HWTSTAMP)
+static int idpf_hwtstamp_set(struct net_device *netdev,
+			     struct kernel_hwtstamp_config *config,
+			     struct netlink_ext_ack *extack)
+{
+	struct idpf_netdev_priv *np = netdev_priv(netdev);
+	struct idpf_vport *vport;
+	int err;
+
+	idpf_vport_ctrl_lock(netdev);
+	vport = idpf_netdev_to_vport(netdev);
+
+	if (!test_bit(IDPF_VPORT_UP, np->state)) {
+		idpf_vport_ctrl_unlock(netdev);
+		return -EPERM;
+	}
+
+	if (!idpf_ptp_is_vport_tx_tstamp_ena(vport) &&
+	    !idpf_ptp_is_vport_rx_tstamp_ena(vport)) {
+		idpf_vport_ctrl_unlock(netdev);
+		return -EOPNOTSUPP;
+	}
+
+	err = idpf_ptp_set_timestamp_mode(vport, config);
+
+	idpf_vport_ctrl_unlock(netdev);
+
+	return err;
+}
+
+static int idpf_hwtstamp_get(struct net_device *netdev,
+			     struct kernel_hwtstamp_config *config)
+{
+	struct idpf_vport *vport;
+
+	idpf_vport_ctrl_lock(netdev);
+	vport = idpf_netdev_to_vport(netdev);
+
+	if (!idpf_ptp_is_vport_tx_tstamp_ena(vport) &&
+	    !idpf_ptp_is_vport_rx_tstamp_ena(vport)) {
+		idpf_vport_ctrl_unlock(netdev);
+		return -EOPNOTSUPP;
+	}
+
+	config->flags = vport->tstamp_config.flags;
+	config->tx_type = vport->tstamp_config.tx_type;
+	config->rx_filter = vport->tstamp_config.rx_filter;
+
+	idpf_vport_ctrl_unlock(netdev);
+
+	return 0;
+}
+#endif /* CONFIG_PTP && HAVE_NDO_HWTSTAMP */
+
 static const struct net_device_ops idpf_netdev_ops_splitq = {
 	.ndo_open = idpf_open,
 	.ndo_stop = idpf_stop,
@@ -3535,6 +3589,10 @@ static const struct net_device_ops idpf_netdev_ops_splitq = {
 	.ndo_set_rx_mode = idpf_set_rx_mode,
 	.ndo_validate_addr = eth_validate_addr,
 	.ndo_set_mac_address = idpf_set_mac,
+#ifdef HAVE_NDO_HWTSTAMP
+	.ndo_hwtstamp_get = idpf_hwtstamp_get,
+	.ndo_hwtstamp_set = idpf_hwtstamp_set,
+#endif /* HAVE_NDO_HWTSTAMP */
 #ifdef HAVE_NDO_ETH_IOCTL
 	.ndo_eth_ioctl = idpf_eth_ioctl,
 #else
@@ -3584,6 +3642,10 @@ static const struct net_device_ops idpf_netdev_ops_singleq = {
 	.ndo_set_rx_mode = idpf_set_rx_mode,
 	.ndo_validate_addr = eth_validate_addr,
 	.ndo_set_mac_address = idpf_set_mac,
+#ifdef HAVE_NDO_HWTSTAMP
+	.ndo_hwtstamp_get = idpf_hwtstamp_get,
+	.ndo_hwtstamp_set = idpf_hwtstamp_set,
+#endif /* HAVE_NDO_HWTSTAMP */
 #ifdef HAVE_NDO_ETH_IOCTL
 	.ndo_eth_ioctl = idpf_eth_ioctl,
 #else

@@ -752,8 +752,13 @@ void idpf_ptp_set_rx_tstamp(struct idpf_vport *vport, int rx_filter)
  *
  * Return: 0 on success, -errno otherwise.
  */
+#ifdef HAVE_NDO_HWTSTAMP
+int idpf_ptp_set_timestamp_mode(struct idpf_vport *vport,
+				struct kernel_hwtstamp_config *config)
+#else
 static int idpf_ptp_set_timestamp_mode(struct idpf_vport *vport,
 				       struct hwtstamp_config *config)
+#endif /* HAVE_NDO_HWTSTAMP */
 {
 	switch (config->tx_type) {
 	case HWTSTAMP_TX_OFF:
@@ -781,7 +786,11 @@ static int idpf_ptp_set_timestamp_mode(struct idpf_vport *vport,
  */
 int idpf_ptp_set_tstamp_config(struct idpf_vport *vport, struct ifreq *ifr)
 {
+#ifdef HAVE_NDO_HWTSTAMP
+	struct kernel_hwtstamp_config config;
+#else
 	struct hwtstamp_config config;
+#endif /* HAVE_NDO_HWTSTAMP */
 	int err;
 
 	if (copy_from_user(&config, ifr->ifr_data, sizeof(config)))
