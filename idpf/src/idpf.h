@@ -26,6 +26,7 @@ struct idpf_rss_data;
 #include <linux/ioport.h>
 #include <linux/pci.h>
 #include <linux/sctp.h>
+#include <linux/net_tstamp.h>
 #if IS_ENABLED(CONFIG_ETHTOOL_NETLINK)
 #include <linux/ethtool_netlink.h>
 #endif /* CONFIG_ETHTOOL_NETLINK */
@@ -581,7 +582,11 @@ struct idpf_vport {
 	wait_queue_head_t sw_marker_wq;
 
 	struct idpf_ptp_vport_tx_tstamp_caps *tx_tstamp_caps;
+#ifdef HAVE_NDO_HWTSTAMP
+	struct kernel_hwtstamp_config tstamp_config;
+#else
 	struct hwtstamp_config tstamp_config;
+#endif /* HAVE_NDO_HWTSTAMP */
 	struct work_struct tstamp_task;
 #ifdef HAVE_ETHTOOL_GET_TS_STATS
 	struct idpf_tstamp_stats tstamp_stats;
