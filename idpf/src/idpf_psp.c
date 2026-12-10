@@ -1200,6 +1200,7 @@ static int idpf_psp_key_rotate(struct psp_dev *psd,
 	return 0;
 }
 
+#ifdef HAVE_PSP_DEV_OPS_GET_STATS
 /**
  * idpf_psp_get_stats - Get the PSP device statistics
  * @psd: PSP device
@@ -1249,6 +1250,7 @@ static void idpf_psp_get_stats(struct psp_dev *psd, struct psp_dev_stats *stats)
 	stats->tx_bytes = cur->tx_bytes;
 	stats->tx_error = cur->tx_error;
 }
+#endif
 
 /* PSP device operations, see idpf_psp_register() */
 static struct psp_dev_ops idpf_psp_ops = {
@@ -1257,7 +1259,9 @@ static struct psp_dev_ops idpf_psp_ops = {
 	.tx_key_add	= idpf_psp_tx_key_add,
 	.tx_key_del	= idpf_psp_tx_key_del,
 	.key_rotate	= idpf_psp_key_rotate,
+#ifdef HAVE_PSP_DEV_OPS_GET_STATS
 	.get_stats	= idpf_psp_get_stats,
+#endif
 };
 
 /**
