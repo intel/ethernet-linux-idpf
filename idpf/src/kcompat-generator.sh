@@ -411,6 +411,10 @@ function gen-pci() {
 	gen NEED_PCI_ENABLE_PTM_GRANULARITY if fun pci_enable_ptm matches 'u8 \\*granularity' in "$pcih"
 }
 
+function gen-psp() {
+	gen HAVE_PSP_DEV_OPS_GET_STATS if method get_stats of psp_dev_ops in include/net/psp/types.h
+}
+
 function gen-ptp() {
 	classifyh='include/linux/ptp_classify.h'
 	clockh='include/linux/ptp_clock_kernel.h'
@@ -641,6 +645,7 @@ function gen-all() {
 	gen-netif
 	gen-packing
 	gen-pci
+	gen-psp
 	gen-ptp
 	gen-stddef
 	gen-vdcm
